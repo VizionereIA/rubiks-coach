@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Rubik's Coach</title>
+<meta name="description" content="Apprendre à résoudre le Rubik's cube, hors ligne, avec la caméra.">
+<meta name="theme-color" content="#0e1320">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rubik's Coach">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- Accueil -->
+<section id="home" class="screen active">
+  <div class="home-top">
+    <div class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <h1>Rubik's Coach</h1>
+    <p class="sub">Tu joues, l'appli t'aide quand tu bloques.</p>
+  </div>
+  <div class="menu">
+    <button class="big primary" data-go="scan"><span class="ico">📷</span><span><b>Lire mon cube</b><small>Montre les 6 faces à la caméra</small></span></button>
+    <button class="big" data-go="train"><span class="ico">🎲</span><span><b>S'entraîner</b><small>Défaire un cube résolu, puis le refaire</small></span></button>
+    <button class="big" id="btn-resume" hidden><span class="ico">▶️</span><span><b>Reprendre</b><small>Revenir au cube en cours</small></span></button>
+    <button class="big" data-go="learn"><span class="ico">📖</span><span><b>La méthode en 7 étapes</b><small>Les mouvements et les formules, animés</small></span></button>
+  </div>
+  <div id="install-tip" class="card tip" hidden>
+    <b>Installer sur l'iPhone</b>
+    <p>Dans Safari, touche le bouton Partager <span class="share">⬆︎</span> puis « Sur l'écran d'accueil ». Ouvre ensuite l'appli une fois avec du réseau : elle marchera en mode avion.</p>
+  </div>
+  <p id="offline-status" class="status">Préparation du mode hors ligne…</p>
+</section>
+
+<!-- Lecture caméra -->
+<section id="scan" class="screen">
+  <header class="bar">
+    <button class="icon-btn" data-go="home" aria-label="Retour">‹</button>
+    <h2>Lecture du cube</h2>
+    <button class="icon-btn" id="scan-switch" aria-label="Changer de caméra">⟲</button>
+  </header>
+  <p id="scan-step" class="step-count">Face 1 sur 6</p>
+  <p id="scan-instr" class="instr"></p>
+  <div id="cam-wrap" class="cam-wrap">
+    <video id="cam" playsinline muted autoplay></video>
+    <canvas id="cam-overlay"></canvas>
+    <div id="cam-error" class="cam-error" hidden></div>
+  </div>
+  <p id="scan-hint" class="hint"></p>
+  <div id="scan-strip" class="strip"></div>
+  <div class="row">
+    <button id="scan-undo" class="btn ghost">Refaire la face</button>
+    <button id="scan-capture" class="btn">Capturer</button>
+  </div>
+  <button id="scan-manual" class="link">Saisir les couleurs à la main</button>
+</section>
+
+<!-- Vérification / correction -->
+<section id="edit" class="screen">
+  <header class="bar">
+    <button class="icon-btn" data-go="home" aria-label="Retour">‹</button>
+    <h2>Vérification</h2>
+    <span class="icon-btn ghosted"></span>
+  </header>
+  <p id="edit-msg" class="instr"></p>
+  <div id="net" class="net"></div>
+  <div id="palette" class="palette"></div>
+  <div id="edit-errors" class="errors"></div>
+  <div class="row">
+    <button id="edit-rescan" class="btn ghost">📷 Relire</button>
+    <button id="edit-ok" class="btn primary">C'est bon</button>
+  </div>
+</section>
+
+<!-- Jeu -->
+<section id="play" class="screen">
+  <header class="bar">
+    <button class="icon-btn" data-go="home" aria-label="Accueil">‹</button>
+    <h2 id="play-title">Mon cube</h2>
+    <button class="icon-btn" id="view-reset" aria-label="Recentrer la vue">◎</button>
+  </header>
+  <p id="hold" class="hold"></p>
+  <div id="cube-main" class="cube-host"></div>
+  <div id="stages" class="stages"></div>
+  <p id="stage-label" class="stage-label"></p>
+
+  <!-- Panneau libre -->
+  <div id="panel-free" class="panel">
+    <div id="hint-box" class="card hintbox" hidden></div>
+    <div class="grid2">
+      <button id="btn-hint" class="btn">💡 Un indice</button>
+      <button id="btn-guide" class="btn primary">👣 Pas à pas</button>
+      <button id="btn-fast" class="btn">⚡ Solution rapide</button>
+      <button id="btn-rescan" class="btn">📷 Relire mon cube</button>
+    </div>
+    <p class="note">L'appli connaît ton cube tel qu'à la dernière lecture. Si tu l'as tourné seul depuis, relis-le avant de demander de l'aide.</p>
+  </div>
+
+  <!-- Panneau guidé -->
+  <div id="panel-guide" class="panel" hidden>
+    <div class="card guide">
+      <p id="g-stage" class="g-stage"></p>
+      <p id="g-title" class="g-title"></p>
+      <p id="g-detail" class="g-detail"></p>
+      <div id="g-moves" class="chips"></div>
+      <p id="g-next" class="g-next"></p>
+    </div>
+    <div class="row3">
+      <button id="g-prev" class="btn ghost" aria-label="Mouvement précédent">◀</button>
+      <button id="g-go" class="btn primary">Mouvement suivant ▶</button>
+      <button id="g-stop" class="btn ghost">Stop</button>
+    </div>
+  </div>
+
+  <!-- Panneau résolu -->
+  <div id="panel-done" class="panel" hidden>
+    <div class="card done">
+      <p class="g-title">🎉 Cube résolu</p>
+      <p class="g-detail">Bien joué. Défais-le et recommence : c'est la répétition qui fait retenir les formules.</p>
+    </div>
+    <div class="row">
+      <button class="btn" data-go="home">Accueil</button>
+      <button class="btn primary" data-go="train">🎲 Mélanger</button>
+    </div>
+  </div>
+</section>
+
+<!-- Entraînement -->
+<section id="train" class="screen">
+  <header class="bar">
+    <button class="icon-btn" data-go="home" aria-label="Retour">‹</button>
+    <h2>S'entraîner</h2>
+    <span class="icon-btn ghosted"></span>
+  </header>
+  <p class="instr">Pars d'un <b>cube résolu</b>. L'appli te donne un mélange à faire toi-même, puis tu le refais.</p>
+  <div class="menu">
+    <button class="big" data-level="3"><span class="ico">🟢</span><span><b>Niveau 1</b><small>3 mouvements</small></span></button>
+    <button class="big" data-level="6"><span class="ico">🟡</span><span><b>Niveau 2</b><small>6 mouvements</small></span></button>
+    <button class="big" data-level="10"><span class="ico">🟠</span><span><b>Niveau 3</b><small>10 mouvements</small></span></button>
+    <button class="big" data-level="20"><span class="ico">🔴</span><span><b>Mélange complet</b><small>20 mouvements</small></span></button>
+  </div>
+  <p class="note">Ton cube n'est pas résolu ? Utilise plutôt « Lire mon cube » sur l'accueil.</p>
+</section>
+
+<!-- Méthode -->
+<section id="learn" class="screen">
+  <header class="bar">
+    <button class="icon-btn" data-go="home" aria-label="Retour">‹</button>
+    <h2>La méthode</h2>
+    <button class="icon-btn" id="demo-reset" aria-label="Remettre le cube à zéro">↺</button>
+  </header>
+  <div class="demo-sticky">
+    <div id="cube-demo" class="cube-host small"></div>
+    <p id="demo-label" class="demo-label">Touche un mouvement pour le voir.</p>
+  </div>
+  <div id="lessons" class="lessons"></div>
+</section>
+
+<script src="js/cube.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/vision.js"></script>
+<script src="js/cube3d.js"></script>
+<script src="js/scan.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

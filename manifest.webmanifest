@@ -1,0 +1,16 @@
+{
+  "name": "Rubik's Coach",
+  "short_name": "Rubik's Coach",
+  "description": "Apprendre à résoudre le Rubik's cube, hors ligne, avec la caméra.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e1320",
+  "theme_color": "#0e1320",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
